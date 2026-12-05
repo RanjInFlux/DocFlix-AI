@@ -1,13 +1,29 @@
-
 # DocFlix AI
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit)](https://docflix-ai.streamlit.app/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/RanjInFlux/DocFlix-AI)
+
 An intelligent multi-document Retrieval-Augmented Generation (RAG) system that enables conversational question answering over PDF and DOCX documents using hybrid retrieval, cross-encoder reranking, intelligent query planning, and source-grounded response generation.
+
+## Live Demo
+
+**Access the application:** [DocFlix AI](https://docflix-ai.streamlit.app/)
+
+Upload PDF or DOCX documents, ask questions, compare information across multiple documents, and receive source-grounded answers with citations directly in your browser.
+
+No local installation or personal API key is required for the hosted demo.
+
+> The application is hosted on Streamlit Community Cloud. Initial startup may take some time if the application is inactive. Please use non-sensitive documents when testing the public demo.
 
 ## Overview
 
 DocFlix AI addresses the challenge of extracting relevant information from large, unstructured documents. Unlike conventional document chatbots that rely solely on semantic similarity, DocFlix AI combines dense and sparse retrieval with reranking and adaptive context selection to improve evidence retrieval.
 
 The system supports document-specific questions, cross-document comparisons, conversational follow-ups, and evidence-based responses with source citations.
+
+The application implements a custom RAG architecture without relying on external RAG orchestration frameworks.
 
 ## Key Features
 
@@ -25,6 +41,8 @@ The system supports document-specific questions, cross-document comparisons, con
 - Interactive Streamlit interface
 - Retrieval diagnostics and response latency tracking
 - Conversation editing, regeneration, and export
+- Docker-based containerization
+- Public cloud deployment
 
 ## System Architecture
 
@@ -115,13 +133,15 @@ Responses are checked against retrieved source identifiers. When sufficient evid
 
 Each document is assigned a SHA-256 content hash.
 
-Generated indexes and metadata are stored locally and reused when the same document is uploaded again, avoiding redundant document processing and embedding generation.
+Generated indexes and metadata are stored on the application filesystem and reused when the same document is uploaded again, avoiding redundant document processing and embedding generation.
+
+Local Docker deployments use persistent volumes to retain document indexes and downloaded models across container restarts.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Programming Language | Python |
+| Programming Language | Python 3.12 |
 | User Interface | Streamlit |
 | PDF Processing | PyMuPDF |
 | DOCX Processing | python-docx |
@@ -135,6 +155,9 @@ Generated indexes and metadata are stored locally and reused when the same docum
 | LLM Inference | Groq API |
 | Generation Model | openai/gpt-oss-120b |
 | Document Caching | SHA-256 |
+| Containerization | Docker |
+| Cloud Deployment | Streamlit Community Cloud |
+| Version Control | Git, GitHub |
 
 ## Performance Evaluation
 
@@ -154,13 +177,16 @@ Key observations:
 
 - Hit Rate@5 improved by 8.70 percentage points.
 - MRR@5 improved by 20.71% relative to the baseline.
+- Annotated-Page Recall@5 improved by 6.52 percentage points.
 - Reranking improved evidence retrieval at the cost of additional latency.
 
 These results represent an earlier retrieval configuration, not a complete benchmark of the final query-planning and weighted-fusion pipeline.
 
+Retrieval metrics measure evidence retrieval effectiveness rather than end-to-end factual answer accuracy.
+
 ### Functional Validation
 
-The extended pipeline was tested across scenarios involving:
+The extended pipeline was tested locally across scenarios involving:
 
 - PDF and DOCX document processing.
 - Document-specific question answering.
@@ -172,6 +198,15 @@ The extended pipeline was tested across scenarios involving:
 - Out-of-scope question abstention.
 - Cached document reuse.
 
+Additional deployment checks included:
+
+- Docker image build and container startup.
+- Non-root container execution.
+- Container health checks.
+- Public cloud application accessibility.
+- Cloud-based PDF processing and question answering.
+- Cloud-based conversational follow-ups and insufficient-evidence abstention.
+
 These are development-stage functional checks rather than an independent answer-accuracy benchmark.
 
 ## Project Structure
@@ -181,6 +216,8 @@ DocFlix-AI/
 │
 ├── app_v2.py
 ├── requirements.txt
+├── Dockerfile
+├── .dockerignore
 ├── README.md
 ├── .env.example
 ├── .gitignore
@@ -204,7 +241,16 @@ DocFlix-AI/
     └── llm_pipeline.py
 ```
 
+Runtime-generated uploads, document indexes, model caches, and environment secrets are excluded from version control.
+
 ## Installation and Setup
+
+### Prerequisites
+
+- Python 3.12
+- Git
+- Groq API key
+- Docker, if using the containerized setup
 
 ### 1. Clone the Repository
 
@@ -249,24 +295,168 @@ A Groq API key can be obtained from:
 
 https://console.groq.com/keys
 
+Do not commit the `.env` file or expose API credentials publicly.
+
 ### 5. Run the Application
 
 ```bash
 python -m streamlit run app_v2.py
 ```
 
-Open the local Streamlit URL displayed in the terminal.
+Open the application at:
+
+http://localhost:8501
 
 Embedding and reranking models may be downloaded during the initial execution.
 
+## Docker Setup
+
+DocFlix AI can also be executed in a containerized environment without installing Python dependencies directly on the host machine.
+
+### 1. Configure the API Key
+
+Create a `.env` file in the project root:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+### 2. Build the Docker Image
+
+```bash
+docker build -t docflix-ai:1.1 .
+```
+
+### 3. Run the Container
+
+```bash
+docker run -d --name docflix-ai -p 127.0.0.1:8501:8501 --env-file .env -v docflix-data:/app/data -v docflix-models:/app/.cache/huggingface docflix-ai:1.1
+```
+
+Access the application at:
+
+http://localhost:8501
+
+### 4. Manage the Container
+
+Check container status:
+
+```bash
+docker ps
+```
+
+View application logs:
+
+```bash
+docker logs -f docflix-ai
+```
+
+Stop the container:
+
+```bash
+docker stop docflix-ai
+```
+
+Restart the stopped container:
+
+```bash
+docker start docflix-ai
+```
+
+### Docker Configuration Highlights
+
+- Python 3.12 slim base image.
+- CPU-only PyTorch installation.
+- Non-root application execution.
+- Dependency consistency verification.
+- Application health checks.
+- Environment-based secret configuration.
+- Persistent document and model cache volumes.
+- Disabled development file watching and usage telemetry.
+
+### Persistent Volumes
+
+| Volume | Purpose |
+|---|---|
+| docflix-data | Uploaded documents and generated indexes |
+| docflix-models | Downloaded embedding and reranking models |
+
+Persistent volumes allow cached documents and models to be reused across container restarts and replacements.
+
+If migrating volumes created by an earlier root-based container, update their ownership before starting the non-root container:
+
+```bash
+docker run --rm --user root --entrypoint chown -v docflix-data:/app/data -v docflix-models:/app/.cache/huggingface docflix-ai:1.1 -R 1000:1000 /app/data /app/.cache/huggingface
+```
+
+## Usage
+
+1. Open the hosted application or start the application locally.
+2. Upload one or more PDF or DOCX documents.
+3. Click the document processing button.
+4. Wait for document extraction and index generation.
+5. Enter a question in the chat interface.
+6. Review the generated answer and its source citations.
+7. Ask follow-up questions or compare information across documents.
+8. Enable retrieval diagnostics to inspect query planning, retrieved evidence, and response latency.
+
+Previously processed documents can reuse cached indexes when available.
+
 ## Example Queries
+
+### Document Understanding
 
 - Summarize the main objective of this document.
 - What methodology was used in the research paper?
 - Explain the key findings and limitations.
-- Compare the approaches used in the uploaded documents.
+
+### Information Extraction
+
 - What optimizer was used in the neural network study?
+- What experimental parameters were used?
+- What conclusions were reported by the authors?
+
+### Cross-Document Analysis
+
+- Compare the approaches used in the uploaded documents.
 - How does the second document differ from the first?
+- Identify the common findings across the uploaded documents.
+
+### Conversational Follow-ups
+
+- Can you explain that in simpler terms?
+- What are the limitations of that approach?
+- Give me a shorter version of the previous answer.
+
+## Cloud Deployment
+
+The public application is deployed on Streamlit Community Cloud directly from the GitHub repository.
+
+| Configuration | Details |
+|---|---|
+| Hosting Platform | Streamlit Community Cloud |
+| Source Repository | RanjInFlux/DocFlix-AI |
+| Branch | main |
+| Application Entry Point | app_v2.py |
+| Python Version | 3.12 |
+| LLM Provider | Groq |
+| Secret Management | Streamlit Secrets |
+| Application URL | https://docflix-ai.streamlit.app/ |
+
+The cloud deployment uses the Python application and its dependency configuration directly.
+
+Docker is provided as a separate deployment option for local and container-based environments.
+
+## Privacy and Data Handling
+
+- Uploaded documents and generated indexes are stored on the application filesystem.
+- Content-addressed document caching enables index reuse.
+- Retrieved document passages and relevant conversation context may be transmitted to the Groq API for inference.
+- API credentials are managed through environment variables or Streamlit Secrets.
+- The public demo does not implement application-level authentication or private per-user document storage.
+- Users should avoid uploading confidential, personal, or proprietary documents to the public demo.
+
+For greater control over document storage, use the local or Docker-based deployment. LLM inference still requires the external Groq API.
 
 ## Limitations
 
@@ -278,6 +468,9 @@ Embedding and reranking models may be downloaded during the initial execution.
 - LLM inference is subject to external API availability and rate limits.
 - The current question-answering pipeline is text-based. Legacy image extraction and embedding modules are retained, but image retrieval is not used for answer generation.
 - The retrieval benchmark uses a limited development-stage evaluation dataset.
+- Free-tier cloud hosting may introduce cold-start delays and resource constraints.
+- Public demo users share the configured API quota.
+- Cloud document caches may be lost during application restarts or redeployments.
 
 ## Engineering Highlights
 
@@ -288,6 +481,10 @@ Embedding and reranking models may be downloaded during the initial execution.
 - Adaptive evidence selection.
 - Source-grounded response generation.
 - Content-addressed document caching.
+- Reproducible containerized execution environment.
+- Persistent Docker storage for document indexes and models.
+- Environment-based API credential management.
+- Public cloud deployment with browser-based accessibility.
 
 ---
 
