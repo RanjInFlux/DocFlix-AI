@@ -1,0 +1,40 @@
+# Git
+.git/
+.gitignore
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Documents and vector indexes
+data/
+*.faiss
+*.pkl
+
+# Model caches
+.cache/
+models/
+
+# Backup files
+*backup*.py
+*before_edit*.py
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
